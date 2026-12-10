@@ -8,7 +8,6 @@ import '../../models/delivery_stop.dart';
 import '../../models/saved_customer.dart';
 import '../../services/intake/csv_service.dart';
 import '../../services/intake/smart_link_parser.dart';
-import 'barcode_scanner_screen.dart';
 
 class BatchIntakeScreen extends ConsumerStatefulWidget {
   const BatchIntakeScreen({
@@ -109,35 +108,6 @@ class _BatchIntakeScreenState extends ConsumerState<BatchIntakeScreen> {
     widget.onDoneSwitchToMap();
   }
 
-  Future<void> _scanParcelBatch() async {
-    final code = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const BarcodeScannerScreen(
-          title: 'สแกนบาร์โค้ดขึ้นรถ / QR',
-        ),
-      ),
-    );
-    if (code == null || !mounted) return;
-    if (code.contains('http') || code.contains('geo:')) {
-      final res =
-          await ref.read(riderControllerProvider.notifier).importRawText(code);
-      if (!mounted) return;
-      _toast('เพิ่มจุดจาก QR สำเร็จ ${res.addedCount} จุด');
-      return;
-    }
-
-    await ref.read(riderControllerProvider.notifier).addMultipleStops([
-      DeliveryStop(
-        id: 'scan_${DateTime.now().microsecondsSinceEpoch}',
-        customerName: 'พัสดุ $code',
-        address: 'รอปักหมุด ($code)',
-        parcelCode: code,
-      ),
-    ]);
-    _toast('เพิ่มพัสดุ $code แล้ว — ไปที่แท็บแผนที่เพื่อระบุพิกัดหรือผูกกับลูกค้า');
-  }
-
   Future<void> _addFromSavedCustomer(SavedCustomer c) async {
     await ref.read(riderControllerProvider.notifier).addOrUpdateStop(
           DeliveryStop(
@@ -179,13 +149,6 @@ class _BatchIntakeScreenState extends ConsumerState<BatchIntakeScreen> {
             'รับงานชุด & ลูกค้าประจำ',
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
-          actions: [
-            IconButton(
-              tooltip: 'สแกนบาร์โค้ด / QR',
-              onPressed: _scanParcelBatch,
-              icon: const Icon(Icons.qr_code_scanner),
-            ),
-          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'วางแชทหลายคน'),

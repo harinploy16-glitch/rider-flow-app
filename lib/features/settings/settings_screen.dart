@@ -222,13 +222,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
-                  title: const Text('บังคับสแกนบาร์โค้ดทวนกล่องก่อนส่ง (ถ้ามีรหัส)'),
-                  value: settings.requireScanVerify,
-                  onChanged: (v) => ctrl.updateSettings(
-                      settings.copyWith(requireScanVerify: v)),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
                   title: const Text('โหมดกลางวันคอนทราสต์สูง (สู้แดดจ้า)'),
                   value: settings.highContrastDaylight,
                   onChanged: (v) => ctrl.updateSettings(

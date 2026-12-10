@@ -4,7 +4,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../models/delivery_stop.dart';
 import '../../../services/media/pod_media_service.dart';
-import '../../intake/barcode_scanner_screen.dart';
 import 'promptpay_qr_dialog.dart';
 
 class PodCompletionResult {
@@ -28,14 +27,12 @@ class PodCompletionSheet extends StatefulWidget {
     super.key,
     required this.stop,
     required this.promptPayId,
-    required this.requireScanVerify,
     this.currentLat,
     this.currentLng,
   });
 
   final DeliveryStop stop;
   final String promptPayId;
-  final bool requireScanVerify;
   final double? currentLat;
   final double? currentLng;
 
@@ -48,7 +45,6 @@ class _PodCompletionSheetState extends State<PodCompletionSheet> {
   late final TextEditingController _codCtrl;
   String _photoPath = '';
   String? _updatedPromptPayId;
-  bool _parcelVerified = false;
   bool _saving = false;
   final List<List<Offset>> _strokes = [];
   Size _sigCanvasSize = const Size(340, 140);
@@ -67,7 +63,6 @@ class _PodCompletionSheetState extends State<PodCompletionSheet> {
           ? widget.stop.codAmount.toStringAsFixed(0)
           : '0',
     );
-    _parcelVerified = widget.stop.parcelCode.isEmpty || !widget.requireScanVerify;
   }
 
   @override
@@ -122,40 +117,7 @@ class _PodCompletionSheetState extends State<PodCompletionSheet> {
     }
   }
 
-  Future<void> _scanToVerifyParcel() async {
-    final scanned = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BarcodeScannerScreen(
-          title: 'สแกนทวนรหัสพัสดุ (${widget.stop.parcelCode})',
-        ),
-      ),
-    );
-    if (scanned == null || !mounted) return;
-    final expected = widget.stop.parcelCode.trim().toUpperCase();
-    final actual = scanned.trim().toUpperCase();
-    if (expected.isNotEmpty && !actual.contains(expected) && actual != expected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.red,
-          content: Text('รหัสไม่ตรง! สแกนได้ "$actual" (ของจุดนี้คือ "$expected")'),
-        ),
-      );
-      return;
-    }
-    setState(() => _parcelVerified = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('ยืนยันรหัสพัสดุถูกต้อง!')),
-    );
-  }
-
   Future<void> _confirmComplete() async {
-    if (!_parcelVerified) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('กรุณาสแกนยืนยันรหัสพัสดุก่อนส่งมอบ')),
-      );
-      return;
-    }
     setState(() => _saving = true);
 
     final sigPath = await PodMediaService.saveSignatureStrokes(
@@ -199,25 +161,11 @@ class _PodCompletionSheetState extends State<PodCompletionSheet> {
             ),
             if (widget.stop.parcelCode.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Row(
-                children: [
-                  Chip(
-                    avatar: Icon(
-                      _parcelVerified ? Icons.verified : Icons.qr_code_2,
-                      size: 16,
-                      color: _parcelVerified ? Colors.green : null,
-                    ),
-                    label: Text(
-                      'พัสดุ ${widget.stop.parcelCode} (${widget.stop.parcelCount} ชิ้น)',
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: _scanToVerifyParcel,
-                    icon: const Icon(Icons.qr_code_scanner, size: 16),
-                    label: Text(_parcelVerified ? 'ตรวจแล้ว' : 'สแกนทวนกล่อง'),
-                  ),
-                ],
+              Chip(
+                avatar: const Icon(Icons.inventory_2_outlined, size: 16),
+                label: Text(
+                  'พัสดุ ${widget.stop.parcelCode} (${widget.stop.parcelCount} ชิ้น)',
+                ),
               ),
             ],
             const SizedBox(height: 12),

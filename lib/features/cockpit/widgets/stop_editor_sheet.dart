@@ -4,7 +4,6 @@ import '../../../core/utils/formatters.dart';
 import '../../../models/delivery_stop.dart';
 import '../../../models/saved_customer.dart';
 import '../../../services/intake/smart_link_parser.dart';
-import '../../intake/barcode_scanner_screen.dart';
 
 class StopEditorResult {
   const StopEditorResult({
@@ -169,24 +168,6 @@ class _StopEditorSheetState extends State<StopEditorSheet> {
     });
   }
 
-  Future<void> _scanParcelCode() async {
-    final scanned = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const BarcodeScannerScreen(
-          title: 'สแกนรหัสพัสดุ / QR พิกัด',
-        ),
-      ),
-    );
-    if (scanned == null || !mounted) return;
-    if (scanned.contains('http') || scanned.contains('geo:')) {
-      _rawCtrl.text = scanned;
-      await _parseQuickText();
-    } else {
-      setState(() => _parcelCodeCtrl.text = scanned.trim());
-    }
-  }
-
   DeliveryStop _buildDraft() {
     final cod = double.tryParse(_codCtrl.text.replaceAll(',', '').trim()) ?? 0;
     final base = widget.initialStop;
@@ -333,14 +314,10 @@ class _StopEditorSheetState extends State<StopEditorSheet> {
                 Expanded(
                   child: TextField(
                     controller: _parcelCodeCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'เลขพัสดุ',
-                      border: const OutlineInputBorder(),
+                    decoration: const InputDecoration(
+                      labelText: 'เลขพัสดุ / อ้างอิง',
+                      border: OutlineInputBorder(),
                       isDense: true,
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.qr_code_scanner, size: 20),
-                        onPressed: _scanParcelCode,
-                      ),
                     ),
                   ),
                 ),

@@ -229,7 +229,7 @@ class _StopQueueSheetState extends State<StopQueueSheet> {
                     padding: EdgeInsets.all(24),
                     child: Center(
                       child: Text(
-                        'แตะแผนที่ ค้นหาสถานที่ กด "วาง FB" หรือสแกนบาร์โค้ด เพื่อเพิ่มจุดส่ง',
+                        'แตะแผนที่ ค้นหาสถานที่ หรือกด "วางแชท" เพื่อเพิ่มจุดส่ง',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey),
                       ),

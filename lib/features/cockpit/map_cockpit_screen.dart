@@ -13,7 +13,6 @@ import '../../models/delivery_stop.dart';
 import '../../models/rider_settings.dart';
 import '../../services/intake/smart_link_parser.dart';
 import '../../services/routing/route_optimizer.dart';
-import '../intake/barcode_scanner_screen.dart';
 import 'widgets/next_stop_card.dart';
 import 'widgets/pod_completion_sheet.dart';
 import 'widgets/promptpay_qr_dialog.dart';
@@ -139,37 +138,6 @@ class _MapCockpitScreenState extends ConsumerState<MapCockpitScreen> {
       );
     } else {
       _toast('ไม่พบพิกัดที่ใช้งานได้ ลองวางในแท็บ "รับงานชุด" ได้ครับ');
-    }
-  }
-
-  Future<void> _scanFromCockpit() async {
-    final scanned = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const BarcodeScannerScreen(
-          title: 'สแกนบาร์โค้ดพัสดุ / QR พิกัด',
-        ),
-      ),
-    );
-    if (scanned == null || !mounted) return;
-
-    if (scanned.contains('http') || scanned.contains('geo:')) {
-      final res = await ref
-          .read(riderControllerProvider.notifier)
-          .importRawText(scanned);
-      if (!mounted) return;
-      if (res.addedCount > 0) {
-        _fitAllPoints(ref.read(riderControllerProvider));
-        _toast('สแกนเพิ่มพิกัดเรียบร้อย');
-      }
-    } else {
-      await _openStopEditor(
-        initial: DeliveryStop(
-          id: 'st_${DateTime.now().microsecondsSinceEpoch}',
-          address: '',
-          parcelCode: scanned.trim(),
-        ),
-      );
     }
   }
 
@@ -455,7 +423,6 @@ class _MapCockpitScreenState extends ConsumerState<MapCockpitScreen> {
       builder: (_) => PodCompletionSheet(
         stop: stop,
         promptPayId: st.settings.promptPayId,
-        requireScanVerify: st.settings.requireScanVerify,
         currentLat: st.currentLocation?.latitude,
         currentLng: st.currentLocation?.longitude,
       ),
@@ -857,11 +824,6 @@ class _MapCockpitScreenState extends ConsumerState<MapCockpitScreen> {
                               )
                             : const Icon(Icons.search),
                         onPressed: _searchPlaces,
-                      ),
-                      IconButton(
-                        tooltip: 'สแกนบาร์โค้ด / QR',
-                        icon: const Icon(Icons.qr_code_scanner),
-                        onPressed: _scanFromCockpit,
                       ),
                       Padding(
                         padding: const EdgeInsets.only(right: 6),

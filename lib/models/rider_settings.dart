@@ -38,7 +38,6 @@ class RiderSettings {
     this.voiceEnabled = true,
     this.keepScreenOn = true,
     this.autoFollowGps = true,
-    this.requireScanVerify = false,
     this.mapStyle = MapStyleOption.cartoVoyager,
     this.preArrivalTemplate =
         'สวัสดีครับ ไรเดอร์กำลังนำพัสดุไปส่งให้คุณ {name} อีกประมาณ {eta} นาทีถึงครับ{cod_text}',
@@ -56,7 +55,6 @@ class RiderSettings {
   final bool voiceEnabled;
   final bool keepScreenOn;
   final bool autoFollowGps;
-  final bool requireScanVerify;
   final MapStyleOption mapStyle;
   final String preArrivalTemplate;
 
@@ -77,7 +75,6 @@ class RiderSettings {
     bool? voiceEnabled,
     bool? keepScreenOn,
     bool? autoFollowGps,
-    bool? requireScanVerify,
     MapStyleOption? mapStyle,
     String? preArrivalTemplate,
   }) {
@@ -94,7 +91,6 @@ class RiderSettings {
       voiceEnabled: voiceEnabled ?? this.voiceEnabled,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       autoFollowGps: autoFollowGps ?? this.autoFollowGps,
-      requireScanVerify: requireScanVerify ?? this.requireScanVerify,
       mapStyle: mapStyle ?? this.mapStyle,
       preArrivalTemplate: preArrivalTemplate ?? this.preArrivalTemplate,
     );
@@ -113,7 +109,6 @@ class RiderSettings {
         'voiceEnabled': voiceEnabled,
         'keepScreenOn': keepScreenOn,
         'autoFollowGps': autoFollowGps,
-        'requireScanVerify': requireScanVerify,
         'mapStyle': mapStyle.name,
         'preArrivalTemplate': preArrivalTemplate,
       };
@@ -135,7 +130,6 @@ class RiderSettings {
       voiceEnabled: json['voiceEnabled'] ?? true,
       keepScreenOn: json['keepScreenOn'] ?? true,
       autoFollowGps: json['autoFollowGps'] ?? true,
-      requireScanVerify: json['requireScanVerify'] == true,
       mapStyle: MapStyleOption.values.firstWhere(
         (m) => m.name == json['mapStyle'],
         orElse: () => MapStyleOption.cartoVoyager,
