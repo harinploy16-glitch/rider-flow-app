@@ -1,0 +1,128 @@
+name: RiderFlow Android CI & Release
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: riderflow-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-apk:
+    name: Analyze, Test & Build RiderFlow APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 platforms;android-36 build-tools;35.0.0'
+
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android scaffolding & apply RiderFlow Overrides
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f android/app/build.gradle.kts && ! -f android/app/build.gradle ]]; then
+            flutter create --platforms=android --org com.riderflow --project-name app .
+          fi
+
+          rm -f test/widget_test.dart
+
+          # Apply Manifest, ProGuard, Icons, and MainActivity.kt
+          cp android_overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp android_overrides/proguard-rules.pro android/app/proguard-rules.pro
+          if [[ -d android_overrides/res ]]; then
+            cp -r android_overrides/res/* android/app/src/main/res/
+          fi
+
+          mkdir -p android/app/src/main/kotlin/com/riderflow/app
+          rm -f android/app/src/main/java/com/riderflow/app/MainActivity.java
+          cp android_overrides/MainActivity.kt android/app/src/main/kotlin/com/riderflow/app/MainActivity.kt
+
+          # Configure minSdk >= 23, compileSdk = 36, and com.riderflow.app package/namespace
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle = next((p for p in [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")] if p.is_file()), None)
+          if gradle is not None:
+              src = gradle.read_text(encoding="utf-8")
+              src = re.sub(r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=|\s)\s*)[^\n]+', r'\g<1>36', src, count=1)
+              src = re.sub(r'(?m)^(\s*minSdk(?:Version)?\s*(?:=|\s)\s*)[^\n]+', r'\g<1>23', src, count=1)
+              src = re.sub(r'namespace\s*=\s*"[^"]+"', 'namespace = "com.riderflow.app"', src)
+              src = re.sub(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.riderflow.app"', src)
+              gradle.write_text(src, encoding="utf-8")
+              print(f"Patched {gradle}")
+          PY
+
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/force-compile-sdk.gradle <<'EOF'
+          gradle.allprojects { project ->
+              project.afterEvaluate {
+                  if (project.plugins.hasPlugin('com.android.library') ||
+                      project.plugins.hasPlugin('com.android.application')) {
+                      project.android.compileSdkVersion 36
+                  }
+              }
+          }
+          EOF
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run unit and widget tests
+        run: flutter test --reporter expanded
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p artifacts
+          cp build/app/outputs/flutter-apk/app-release.apk artifacts/RiderFlow-release.apk
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: riderflow-release-apk
+          path: artifacts/RiderFlow-release.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release (on push to main/master)
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: RiderFlow ส่งไว v1.0.${{ github.run_number }}
+          body: |
+            อัปเดต **RiderFlow ส่งไว** (Build #${{ github.run_number }})
+            - รับลิงก์/ข้อความแชทหลายคนอัตโนมัติ (FB / Messenger / LINE / Plus Codes)
+            - สมุดลูกค้าประจำ Auto-Match + ตรวจจับจุดซ้ำรวมกล่อง
+            - Live GPS + เตือนใกล้ถึง 100 ม. + เสียงพูดไทย + จัดของขึ้นรถ
+            - PromptPay QR ยอดตรง + แยกเงินสด/โอน + ภาพ POD ลายน้ำ + ลายเซ็น
+          files: artifacts/RiderFlow-release.apk

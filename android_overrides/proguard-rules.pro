@@ -1,0 +1,4 @@
+-keep class io.flutter.app.** { *; }
+-keep class io.flutter.plugin.** { *; }
+-keep class com.riderflow.app.** { *; }
+-dontwarn com.google.errorprone.annotations.**
