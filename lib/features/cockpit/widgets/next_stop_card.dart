@@ -99,10 +99,10 @@ class NextStopCard extends StatelessWidget {
                 ),
                 if (stop.priority == StopPriority.urgent) ...[
                   const SizedBox(width: 6),
-                  _Badge(label: 'ด่วน', color: AppTheme.urgentRed),
+                  const _Badge(label: 'ด่วน', color: AppTheme.urgentRed),
                 ] else if (stop.priority == StopPriority.morning) ...[
                   const SizedBox(width: 6),
-                  _Badge(label: 'ก่อนเที่ยง', color: AppTheme.morningOrange),
+                  const _Badge(label: 'ก่อนเที่ยง', color: AppTheme.morningOrange),
                 ],
                 if (stop.parcelCount > 1) ...[
                   const SizedBox(width: 6),

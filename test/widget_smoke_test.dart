@@ -12,7 +12,7 @@ import 'package:rider_flow/models/saved_customer.dart';
 class _FakeRiderRepository extends RiderRepository {
   List<DeliveryStop> _active = [];
   List<DeliveryRound> _history = [];
-  List<SavedCustomer> _customers = [];
+  final List<SavedCustomer> _customers = [];
 
   @override
   Future<List<DeliveryStop>> loadActiveStops() async => _active;
