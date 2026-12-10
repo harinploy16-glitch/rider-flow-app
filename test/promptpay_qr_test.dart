@@ -25,6 +25,13 @@ void main() {
       final body = payload.substring(0, payload.length - 4);
       final crc = payload.substring(payload.length - 4);
       expect(crc, PromptPayQrService.crc16Ccitt(body));
+
+      // Verify 13-digit National ID uses sub-tag 02 and 15-digit e-wallet uses 03
+      final nidPayload = PromptPayQrService.buildPayload(target: '1100500123456');
+      expect(nidPayload, contains('29370016A00000067701011102131100500123456'));
+      final ewalletPayload =
+          PromptPayQrService.buildPayload(target: '140000123456789');
+      expect(ewalletPayload, contains('29390016A0000006770101110315140000123456789'));
     });
   });
 }

@@ -726,12 +726,20 @@ class SmartLinkParser {
         .replaceAll(_codPrefixRegex, ' ')
         .replaceAll(_codSuffixRegex, ' ')
         .replaceAll(_parcelCodeLabeledRegex, ' ')
+        .replaceAll(_parcelCodePrefixRegex, ' ')
         .replaceAll(_parcelCountRegex, ' ')
         .replaceAll(_rawCoordRegex, ' ');
 
     if (plusCodeToken.isNotEmpty) {
       out = out.replaceAll(RegExp(RegExp.escape(plusCodeToken), caseSensitive: false), ' ');
     }
+
+    out = out.replaceAll(
+      RegExp(
+        r'(?<=^|\s)(?:ส่งด่วน|ด่วน|ส่งก่อน|ส่งท้ายสุด|ก่อนเที่ยง|แช่เย็น|แช่แข็ง|ระวังแตก|แตกง่าย)(?=\s|$)',
+      ),
+      ' ',
+    );
 
     return out
         .replaceAll(RegExp(r'^#?\d+[.)\]:]\s*', multiLine: true), '')

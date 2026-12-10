@@ -26,11 +26,9 @@ class PromptPayQrService {
     final sanitized = sanitizeTarget(target);
     if (sanitized == null) return null;
 
-    final subTag = switch (sanitized.length) {
-      13 => '02', // National ID / Tax ID
-      15 => '03', // E-Wallet ID
-      _ => '01',  // Mobile number (0066...)
-    };
+    final subTag = sanitized.startsWith('0066') && sanitized.length == 13
+        ? '01' // Mobile number (0066 + 9 digits)
+        : (sanitized.length == 15 ? '03' : '02'); // E-Wallet ID or National/Tax ID
 
     final merchantAccountInfo = _tlv('00', 'A000000677010111') +
         _tlv(subTag, sanitized);
